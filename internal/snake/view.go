@@ -3,6 +3,8 @@ package snake
 import (
 	"fmt"
 	"strings"
+
+	"github.com/charmbracelet/lipgloss"
 )
 
 func (m Model) View() string {
@@ -28,7 +30,7 @@ func (m Model) View() string {
 		b.WriteString("\n")
 		b.WriteString(m.theme.HUD.Render("Use ↑/↓ or W/S, Enter to start, q to quit"))
 		b.WriteString("\n")
-		return b.String()
+		return m.placeContentCentered(b.String(), 42, 12)
 	default:
 		b.WriteString("\n")
 		b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Score: %d  Best: %d  Difficulty: %s  Move: arrows/WASD  Pause: p", m.score, m.bestScore, m.difficulties[m.selectedDifficulty].Name)))
@@ -87,5 +89,16 @@ func (m Model) View() string {
 	}
 	b.WriteString("\n")
 
-	return b.String()
+	return m.placeContentCentered(b.String(), m.width+2, m.height+8)
+}
+
+func (m Model) placeContentCentered(content string, minW, minH int) string {
+	if m.termW <= 0 || m.termH <= 0 {
+		return content
+	}
+	if m.termW < minW || m.termH < minH {
+		msg := m.theme.Error.Render(fmt.Sprintf("Terminal too small (%dx%d). Need at least %dx%d.", m.termW, m.termH, minW, minH))
+		return lipgloss.Place(m.termW, m.termH, lipgloss.Center, lipgloss.Center, msg)
+	}
+	return lipgloss.Place(m.termW, m.termH, lipgloss.Center, lipgloss.Center, content)
 }

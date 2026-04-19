@@ -54,6 +54,8 @@ type Model struct {
 	width    int
 	height   int
 	tickRate time.Duration
+	termW    int
+	termH    int
 
 	snake []Point
 	dir   Direction

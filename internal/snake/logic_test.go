@@ -284,3 +284,14 @@ func TestBestScoreIsUpdatedAndPersisted(t *testing.T) {
 		t.Fatalf("expected persisted score 1, got %d", best)
 	}
 }
+
+func TestWindowResizeUpdatesTerminalSize(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	updated := next.(Model)
+	if updated.termW != 120 || updated.termH != 40 {
+		t.Fatalf("expected terminal size 120x40, got %dx%d", updated.termW, updated.termH)
+	}
+}
