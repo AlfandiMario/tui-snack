@@ -1,0 +1,124 @@
+package snake
+
+import (
+	"math/rand"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+)
+
+type GameState int
+
+const (
+	StateRunning GameState = iota
+	StateGameOver
+)
+
+type Direction int
+
+const (
+	Up Direction = iota
+	Down
+	Left
+	Right
+)
+
+type Point struct {
+	X int
+	Y int
+}
+
+type Theme struct {
+	Title    lipgloss.Style
+	Wall     lipgloss.Style
+	Head     lipgloss.Style
+	Body     lipgloss.Style
+	Food     lipgloss.Style
+	Empty    lipgloss.Style
+	HUD      lipgloss.Style
+	GameOver lipgloss.Style
+	Error    lipgloss.Style
+}
+
+type Model struct {
+	width    int
+	height   int
+	tickRate time.Duration
+
+	snake []Point
+	dir   Direction
+	food  Point
+
+	score int
+	state GameState
+	err   error
+
+	rng   *rand.Rand
+	theme Theme
+}
+
+func NewModel(width, height int, tickRate time.Duration, seed int64) Model {
+	if width < 8 {
+		width = 8
+	}
+	if height < 8 {
+		height = 8
+	}
+	if tickRate <= 0 {
+		tickRate = 120 * time.Millisecond
+	}
+
+	m := Model{
+		width:    width,
+		height:   height,
+		tickRate: tickRate,
+		rng:      rand.New(rand.NewSource(seed)),
+		theme:    defaultTheme(),
+	}
+	m.reset()
+	return m
+}
+
+func defaultTheme() Theme {
+	return Theme{
+		Title: lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#005f87", Dark: "#5fd7ff"}).Bold(true),
+		Wall:  lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#666666", Dark: "#9e9e9e"}),
+		Head:  lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#008700", Dark: "#5fff5f"}).Bold(true),
+		Body:  lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#00af5f", Dark: "#00ff87"}),
+		Food:  lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#af0000", Dark: "#ff5f5f"}).Bold(true),
+		Empty: lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#c6c6c6", Dark: "#444444"}),
+		HUD:   lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#444444", Dark: "#c6c6c6"}),
+		GameOver: lipgloss.NewStyle().
+			Foreground(lipgloss.AdaptiveColor{Light: "#870000", Dark: "#ff5f5f"}).
+			Bold(true),
+		Error: lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#870000", Dark: "#ff0000"}),
+	}
+}
+
+func (m Model) Init() tea.Cmd {
+	return tickCmd(m.tickRate)
+}
+
+func (m *Model) reset() {
+	centerX := m.width / 2
+	centerY := m.height / 2
+
+	m.snake = []Point{
+		{X: centerX, Y: centerY},
+		{X: centerX - 1, Y: centerY},
+		{X: centerX - 2, Y: centerY},
+	}
+	m.dir = Right
+	m.score = 0
+	m.state = StateRunning
+	m.err = nil
+
+	food, err := randomEmptyPoint(m.width, m.height, m.snake, m.rng)
+	if err != nil {
+		m.state = StateGameOver
+		m.err = err
+		return
+	}
+	m.food = food
+}
