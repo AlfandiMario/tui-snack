@@ -16,44 +16,115 @@ func tickCmd(delay time.Duration) tea.Cmd {
 	})
 }
 
+func countdownCmd() tea.Cmd {
+	return tea.Tick(time.Second, func(t time.Time) tea.Msg {
+		return tickMsg(t)
+	})
+}
+
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.String() {
-		case "ctrl+c", "q":
+		case "ctrl+c":
 			return m, tea.Quit
-		case "r":
-			if m.state == StateGameOver {
+		}
+		switch m.state {
+		case StateMenu:
+			return m.handleMenuKey(msg)
+		case StateCountdown:
+			return m, nil
+		case StateRunning:
+			return m.handleRunningKey(msg)
+		case StateConfirmQuit:
+			return m.handleConfirmQuitKey(msg)
+		case StateGameOver:
+			switch msg.String() {
+			case "q":
+				return m, tea.Quit
+			case "r":
 				m.reset()
-				return m, tickCmd(m.tickRate)
+				return m, nil
 			}
 			return m, nil
-		case "up", "w":
-			m.setDirection(Up)
-		case "down", "s":
-			m.setDirection(Down)
-		case "left", "a":
-			m.setDirection(Left)
-		case "right", "d":
-			m.setDirection(Right)
 		}
 		return m, nil
 	case tickMsg:
-		if m.state != StateRunning {
-			return m, nil
-		}
-		if err := m.step(); err != nil {
-			m.state = StateGameOver
-			m.err = err
-			return m, nil
-		}
-		if m.state == StateRunning {
+		switch m.state {
+		case StateCountdown:
+			if m.countdown > 1 {
+				m.countdown--
+				return m, countdownCmd()
+			}
+			m.countdown = 0
+			m.state = StateRunning
 			return m, tickCmd(m.tickRate)
+		case StateRunning:
+			if err := m.step(); err != nil {
+				m.state = StateGameOver
+				m.err = err
+				return m, nil
+			}
+			if m.state == StateRunning {
+				return m, tickCmd(m.tickRate)
+			}
+			return m, nil
+		default:
+			return m, nil
 		}
-		return m, nil
 	default:
 		return m, nil
 	}
+}
+
+func (m Model) handleMenuKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "q":
+		return m, tea.Quit
+	case "up", "w":
+		if m.selectedDifficulty > 0 {
+			m.selectedDifficulty--
+		}
+	case "down", "s":
+		if m.selectedDifficulty < len(m.difficulties)-1 {
+			m.selectedDifficulty++
+		}
+	case "enter", " ":
+		m.startCountdown()
+		return m, countdownCmd()
+	}
+	return m, nil
+}
+
+func (m Model) handleRunningKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "q":
+		m.confirmQuitFrom = StateRunning
+		m.state = StateConfirmQuit
+		return m, nil
+	case "up", "w":
+		m.setDirection(Up)
+	case "down", "s":
+		m.setDirection(Down)
+	case "left", "a":
+		m.setDirection(Left)
+	case "right", "d":
+		m.setDirection(Right)
+	}
+	return m, nil
+}
+
+func (m Model) handleConfirmQuitKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "y", "enter":
+		return m, tea.Quit
+	case "n", "esc", "q":
+		m.state = m.confirmQuitFrom
+		if m.state == StateRunning {
+			return m, tickCmd(m.tickRate)
+		}
+	}
+	return m, nil
 }
 
 func (m *Model) step() error {

@@ -38,13 +38,14 @@ make run
 
 ## Controls
 
+- Menu: `W/S` or `↑/↓` to pick difficulty, `Enter` to start
 - Move: arrow keys or `WASD`
-- Restart: `r`
-- Quit: `q` or `Ctrl+C`
+- Restart (game over): `r`
+- Quit in-game: `q` then confirm (`y`/`n`)
+- Force quit: `Ctrl+C`
 
 ## What it is
 
 - A small TUI Snake game for learning Bubble Tea
 - Wall collision ends the run
 - Colorful retro styling is built in
-

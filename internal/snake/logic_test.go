@@ -4,6 +4,8 @@ import (
 	"math/rand"
 	"testing"
 	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func TestIsOpposite(t *testing.T) {
@@ -126,5 +128,87 @@ func TestStepGrowthIncreasesScore(t *testing.T) {
 	}
 	if len(m.snake) != 4 {
 		t.Fatalf("expected snake length 4 after growth, got %d", len(m.snake))
+	}
+}
+
+func TestNewModelStartsInMenu(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	if m.state != StateMenu {
+		t.Fatalf("expected initial state to be menu, got %v", m.state)
+	}
+}
+
+func TestMenuStartBeginsCountdown(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, ok := next.(Model)
+	if !ok {
+		t.Fatalf("expected updated model type")
+	}
+	if updated.state != StateCountdown {
+		t.Fatalf("expected countdown state, got %v", updated.state)
+	}
+	if updated.countdown != 3 {
+		t.Fatalf("expected countdown value 3, got %d", updated.countdown)
+	}
+}
+
+func TestCountdownTransitionsToRunning(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	started, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	model := started.(Model)
+	if model.state != StateCountdown {
+		t.Fatalf("expected countdown state")
+	}
+
+	modelAny, _ := model.Update(tickMsg(time.Now()))
+	model = modelAny.(Model)
+	if model.countdown != 2 {
+		t.Fatalf("expected countdown 2, got %d", model.countdown)
+	}
+
+	modelAny, _ = model.Update(tickMsg(time.Now()))
+	model = modelAny.(Model)
+	if model.countdown != 1 {
+		t.Fatalf("expected countdown 1, got %d", model.countdown)
+	}
+
+	modelAny, _ = model.Update(tickMsg(time.Now()))
+	model = modelAny.(Model)
+	if model.state != StateRunning {
+		t.Fatalf("expected running state after countdown, got %v", model.state)
+	}
+}
+
+func TestRunningQuitRequiresConfirmation(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	m.state = StateRunning
+
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	updated := next.(Model)
+	if updated.state != StateConfirmQuit {
+		t.Fatalf("expected confirm quit state, got %v", updated.state)
+	}
+}
+
+func TestQuitConfirmationCancelReturnsToRunning(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	m.state = StateConfirmQuit
+	m.confirmQuitFrom = StateRunning
+
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+	updated := next.(Model)
+	if updated.state != StateRunning {
+		t.Fatalf("expected return to running state, got %v", updated.state)
 	}
 }

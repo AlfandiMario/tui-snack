@@ -11,7 +11,10 @@ import (
 type GameState int
 
 const (
-	StateRunning GameState = iota
+	StateMenu GameState = iota
+	StateCountdown
+	StateRunning
+	StateConfirmQuit
 	StateGameOver
 )
 
@@ -41,6 +44,11 @@ type Theme struct {
 	Error    lipgloss.Style
 }
 
+type Difficulty struct {
+	Name     string
+	TickRate time.Duration
+}
+
 type Model struct {
 	width    int
 	height   int
@@ -53,6 +61,11 @@ type Model struct {
 	score int
 	state GameState
 	err   error
+
+	difficulties       []Difficulty
+	selectedDifficulty int
+	countdown          int
+	confirmQuitFrom    GameState
 
 	rng   *rand.Rand
 	theme Theme
@@ -73,8 +86,15 @@ func NewModel(width, height int, tickRate time.Duration, seed int64) Model {
 		width:    width,
 		height:   height,
 		tickRate: tickRate,
-		rng:      rand.New(rand.NewSource(seed)),
-		theme:    defaultTheme(),
+		difficulties: []Difficulty{
+			{Name: "Easy", TickRate: 180 * time.Millisecond},
+			{Name: "Medium", TickRate: 120 * time.Millisecond},
+			{Name: "Hard", TickRate: 90 * time.Millisecond},
+			{Name: "Extreme", TickRate: 65 * time.Millisecond},
+		},
+		selectedDifficulty: 1,
+		rng:                rand.New(rand.NewSource(seed)),
+		theme:              defaultTheme(),
 	}
 	m.reset()
 	return m
@@ -97,7 +117,7 @@ func defaultTheme() Theme {
 }
 
 func (m Model) Init() tea.Cmd {
-	return tickCmd(m.tickRate)
+	return nil
 }
 
 func (m *Model) reset() {
@@ -111,7 +131,8 @@ func (m *Model) reset() {
 	}
 	m.dir = Right
 	m.score = 0
-	m.state = StateRunning
+	m.state = StateMenu
+	m.countdown = 0
 	m.err = nil
 
 	food, err := randomEmptyPoint(m.width, m.height, m.snake, m.rng)
@@ -121,4 +142,10 @@ func (m *Model) reset() {
 		return
 	}
 	m.food = food
+}
+
+func (m *Model) startCountdown() {
+	m.tickRate = m.difficulties[m.selectedDifficulty].TickRate
+	m.state = StateCountdown
+	m.countdown = 3
 }
