@@ -31,65 +31,27 @@ func (m Model) View() string {
 		b.WriteString(m.theme.HUD.Render("Use ↑/↓ or W/S, Enter to start, q to quit"))
 		b.WriteString("\n")
 		return m.placeContentCentered(b.String(), 42, 12)
-	default:
-		b.WriteString("\n")
-		b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Score: %d  Best: %d  Difficulty: %s  Move: arrows/WASD  Pause: p", m.score, m.bestScore, m.difficulties[m.selectedDifficulty].Name)))
-		b.WriteString("\n\n")
 	}
 
-	head := m.snake[0]
-	body := make(map[Point]struct{}, len(m.snake)-1)
-	for i := 1; i < len(m.snake); i++ {
-		body[m.snake[i]] = struct{}{}
-	}
+	board := m.renderBoard()
+	boardBlock := lipgloss.JoinVertical(
+		lipgloss.Left,
+		m.theme.Title.Render("RETRO SNAKE"),
+		"",
+		board,
+	)
+	sidePanel := m.renderSidePanel()
+	content := lipgloss.JoinHorizontal(lipgloss.Top, boardBlock, "   ", sidePanel)
 
-	b.WriteString(m.theme.Wall.Render("┌" + strings.Repeat("─", m.width) + "┐"))
-	b.WriteString("\n")
-	for y := 0; y < m.height; y++ {
-		b.WriteString(m.theme.Wall.Render("│"))
-		for x := 0; x < m.width; x++ {
-			cell := Point{X: x, Y: y}
-			switch {
-			case cell == head:
-				b.WriteString(m.theme.Head.Render("█"))
-			case cell == m.food:
-				b.WriteString(m.theme.Food.Render("◆"))
-			default:
-				if _, ok := body[cell]; ok {
-					b.WriteString(m.theme.Body.Render("▓"))
-				} else {
-					b.WriteString(m.theme.Empty.Render("·"))
-				}
-			}
-		}
-		b.WriteString(m.theme.Wall.Render("│"))
-		b.WriteString("\n")
-	}
-	b.WriteString(m.theme.Wall.Render("└" + strings.Repeat("─", m.width) + "┘"))
-
-	if m.state == StateCountdown {
-		b.WriteString("\n\n")
-		b.WriteString(m.theme.Title.Render(fmt.Sprintf("Starting in %d...", m.countdown)))
-	}
-	if m.state == StateConfirmQuit {
-		b.WriteString("\n\n")
-		b.WriteString(m.theme.GameOver.Render("Quit current game? (y = yes, n = no)"))
-	}
-	if m.state == StatePaused {
-		b.WriteString("\n\n")
-		b.WriteString(m.theme.GameOver.Render("PAUSED — press p to resume or q to quit"))
-	}
-	if m.state == StateGameOver {
-		b.WriteString("\n\n")
-		b.WriteString(m.theme.GameOver.Render("GAME OVER — press r to restart or q to quit"))
+	if stateBanner := m.renderStateBanner(); stateBanner != "" {
+		content = lipgloss.JoinVertical(lipgloss.Left, content, "", stateBanner)
 	}
 	if m.err != nil {
-		b.WriteString("\n")
-		b.WriteString(m.theme.Error.Render(m.err.Error()))
+		content = lipgloss.JoinVertical(lipgloss.Left, content, "", m.theme.Error.Render(m.err.Error()))
 	}
-	b.WriteString("\n")
+	content += "\n"
 
-	return m.placeContentCentered(b.String(), m.width+2, m.height+8)
+	return m.placeContentCentered(content, lipgloss.Width(content), lipgloss.Height(content))
 }
 
 func (m Model) placeContentCentered(content string, minW, minH int) string {
@@ -101,4 +63,86 @@ func (m Model) placeContentCentered(content string, minW, minH int) string {
 		return lipgloss.Place(m.termW, m.termH, lipgloss.Center, lipgloss.Center, msg)
 	}
 	return lipgloss.Place(m.termW, m.termH, lipgloss.Center, lipgloss.Center, content)
+}
+
+func (m Model) renderBoard() string {
+	head := m.snake[0]
+	body := make(map[Point]struct{}, len(m.snake)-1)
+	for i := 1; i < len(m.snake); i++ {
+		body[m.snake[i]] = struct{}{}
+	}
+
+	var b strings.Builder
+	b.WriteString(m.theme.Wall.Render("┌" + strings.Repeat("─", renderedBoardInnerWidth(m.width)) + "┐"))
+	b.WriteString("\n")
+	for y := 0; y < m.height; y++ {
+		for row := 0; row < cellHeight; row++ {
+			b.WriteString(m.theme.Wall.Render("│"))
+			for x := 0; x < m.width; x++ {
+				cell := Point{X: x, Y: y}
+				b.WriteString(m.renderCell(cell, head, body))
+			}
+			b.WriteString(m.theme.Wall.Render("│"))
+			b.WriteString("\n")
+		}
+	}
+	b.WriteString(m.theme.Wall.Render("└" + strings.Repeat("─", renderedBoardInnerWidth(m.width)) + "┘"))
+
+	return b.String()
+}
+
+func (m Model) renderCell(cell Point, head Point, body map[Point]struct{}) string {
+	switch {
+	case cell == head:
+		return m.theme.Head.Render(strings.Repeat("█", cellWidth))
+	case cell == m.food:
+		return m.theme.Food.Render(strings.Repeat("◆", cellWidth))
+	default:
+		if _, ok := body[cell]; ok {
+			return m.theme.Body.Render(strings.Repeat("▓", cellWidth))
+		}
+		if (cell.X+cell.Y)%2 == 0 {
+			return m.theme.TileA.Render(strings.Repeat(" ", cellWidth))
+		}
+		return m.theme.TileB.Render(strings.Repeat(" ", cellWidth))
+	}
+}
+
+func (m Model) renderSidePanel() string {
+	var b strings.Builder
+	b.WriteString(m.theme.HUD.Render("SCORE"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Current: %d", m.score)))
+	b.WriteString("\n")
+	b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Best:    %d", m.bestScore)))
+	b.WriteString("\n\n")
+	b.WriteString(m.theme.HUD.Render("DIFFICULTY"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.HUD.Render(m.difficulties[m.selectedDifficulty].Name))
+	b.WriteString("\n\n")
+	b.WriteString(m.theme.HUD.Render("CONTROLS"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.HUD.Render("Move: arrows/WASD"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.HUD.Render("Pause: p"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.HUD.Render("Quit: q"))
+	b.WriteString("\n")
+	b.WriteString(m.theme.HUD.Render("Restart: r"))
+	return b.String()
+}
+
+func (m Model) renderStateBanner() string {
+	switch m.state {
+	case StateCountdown:
+		return m.theme.Title.Render(fmt.Sprintf("Starting in %d...", m.countdown))
+	case StateConfirmQuit:
+		return m.theme.GameOver.Render("Quit current game? (y = yes, n = no)")
+	case StatePaused:
+		return m.theme.GameOver.Render("PAUSED — press p to resume or q to quit")
+	case StateGameOver:
+		return m.theme.GameOver.Render("GAME OVER — press r to restart or q to quit")
+	default:
+		return ""
+	}
 }

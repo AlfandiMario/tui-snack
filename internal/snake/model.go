@@ -40,6 +40,8 @@ type Theme struct {
 	Body     lipgloss.Style
 	Food     lipgloss.Style
 	Empty    lipgloss.Style
+	TileA    lipgloss.Style
+	TileB    lipgloss.Style
 	HUD      lipgloss.Style
 	GameOver lipgloss.Style
 	Error    lipgloss.Style
@@ -125,6 +127,8 @@ func defaultTheme() Theme {
 		Body:  lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#00af5f", Dark: "#00ff87"}),
 		Food:  lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#af0000", Dark: "#ff5f5f"}).Bold(true),
 		Empty: lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#c6c6c6", Dark: "#444444"}),
+		TileA: lipgloss.NewStyle().Background(lipgloss.AdaptiveColor{Light: "#7ea7b8", Dark: "#2b4c57"}),
+		TileB: lipgloss.NewStyle().Background(lipgloss.AdaptiveColor{Light: "#95bac8", Dark: "#345966"}),
 		HUD:   lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#444444", Dark: "#c6c6c6"}),
 		GameOver: lipgloss.NewStyle().
 			Foreground(lipgloss.AdaptiveColor{Light: "#870000", Dark: "#ff5f5f"}).

@@ -49,5 +49,6 @@ make run
 - A small TUI Snake game for learning Bubble Tea
 - Wall collision ends the run
 - Colorful retro styling is built in
+- 20x20 board renders with wider two-tone tiles for a square-like look
 - Uses full-screen terminal mode and centers the playfield
 - Persists best score locally in your user config directory
