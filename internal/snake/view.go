@@ -31,7 +31,7 @@ func (m Model) View() string {
 		return b.String()
 	default:
 		b.WriteString("\n")
-		b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Score: %d    Difficulty: %s    Move: arrows/WASD    Pause: p", m.score, m.difficulties[m.selectedDifficulty].Name)))
+		b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Score: %d  Best: %d  Difficulty: %s  Move: arrows/WASD  Pause: p", m.score, m.bestScore, m.difficulties[m.selectedDifficulty].Name)))
 		b.WriteString("\n\n")
 	}
 

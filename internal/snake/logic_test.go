@@ -2,6 +2,7 @@ package snake
 
 import (
 	"math/rand"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -248,5 +249,38 @@ func TestPauseQuitConfirmationCancelReturnsToPaused(t *testing.T) {
 	back := next.(Model)
 	if back.state != StatePaused {
 		t.Fatalf("expected paused state after cancel, got %v", back.state)
+	}
+}
+
+func TestBestScoreIsUpdatedAndPersisted(t *testing.T) {
+	t.Parallel()
+
+	scorePath := filepath.Join(t.TempDir(), "highscore.json")
+	m := Model{
+		width:         6,
+		height:        6,
+		tickRate:      100 * time.Millisecond,
+		snake:         []Point{{X: 2, Y: 2}, {X: 1, Y: 2}, {X: 0, Y: 2}},
+		dir:           Right,
+		food:          Point{X: 3, Y: 2},
+		state:         StateRunning,
+		rng:           rand.New(rand.NewSource(2)),
+		theme:         defaultTheme(),
+		scoreFilePath: scorePath,
+	}
+
+	if err := m.step(); err != nil {
+		t.Fatalf("step returned unexpected error: %v", err)
+	}
+	if m.bestScore != 1 {
+		t.Fatalf("expected best score 1, got %d", m.bestScore)
+	}
+
+	best, err := loadBestScore(scorePath)
+	if err != nil {
+		t.Fatalf("failed to load persisted score: %v", err)
+	}
+	if best != 1 {
+		t.Fatalf("expected persisted score 1, got %d", best)
 	}
 }

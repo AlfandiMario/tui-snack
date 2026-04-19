@@ -59,14 +59,16 @@ type Model struct {
 	dir   Direction
 	food  Point
 
-	score int
-	state GameState
-	err   error
+	score     int
+	bestScore int
+	state     GameState
+	err       error
 
 	difficulties       []Difficulty
 	selectedDifficulty int
 	countdown          int
 	confirmQuitFrom    GameState
+	scoreFilePath      string
 
 	rng   *rand.Rand
 	theme Theme
@@ -98,6 +100,18 @@ func NewModel(width, height int, tickRate time.Duration, seed int64) Model {
 		theme:              defaultTheme(),
 	}
 	m.reset()
+	scoreFilePath, err := defaultScoreFilePath()
+	if err == nil {
+		m.scoreFilePath = scoreFilePath
+		bestScore, loadErr := loadBestScore(scoreFilePath)
+		if loadErr == nil {
+			m.bestScore = bestScore
+		} else {
+			m.err = loadErr
+		}
+	} else {
+		m.err = err
+	}
 	return m
 }
 

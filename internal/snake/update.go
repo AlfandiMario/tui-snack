@@ -168,6 +168,14 @@ func (m *Model) step() error {
 	}
 
 	m.score++
+	if m.score > m.bestScore {
+		m.bestScore = m.score
+		if m.scoreFilePath != "" {
+			if err := saveBestScore(m.scoreFilePath, m.bestScore); err != nil {
+				m.err = err
+			}
+		}
+	}
 	food, err := randomEmptyPoint(m.width, m.height, m.snake, m.rng)
 	if err != nil {
 		m.state = StateGameOver
