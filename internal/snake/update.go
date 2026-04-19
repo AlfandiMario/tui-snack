@@ -36,6 +36,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case StateRunning:
 			return m.handleRunningKey(msg)
+		case StatePaused:
+			return m.handlePausedKey(msg)
 		case StateConfirmQuit:
 			return m.handleConfirmQuitKey(msg)
 		case StateGameOver:
@@ -98,6 +100,9 @@ func (m Model) handleMenuKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) handleRunningKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
+	case "p":
+		m.state = StatePaused
+		return m, nil
 	case "q":
 		m.confirmQuitFrom = StateRunning
 		m.state = StateConfirmQuit
@@ -110,6 +115,19 @@ func (m Model) handleRunningKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.setDirection(Left)
 	case "right", "d":
 		m.setDirection(Right)
+	}
+	return m, nil
+}
+
+func (m Model) handlePausedKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "p":
+		m.state = StateRunning
+		return m, tickCmd(m.tickRate)
+	case "q":
+		m.confirmQuitFrom = StatePaused
+		m.state = StateConfirmQuit
+		return m, nil
 	}
 	return m, nil
 }

@@ -31,7 +31,7 @@ func (m Model) View() string {
 		return b.String()
 	default:
 		b.WriteString("\n")
-		b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Score: %d    Difficulty: %s    Controls: arrows/WASD", m.score, m.difficulties[m.selectedDifficulty].Name)))
+		b.WriteString(m.theme.HUD.Render(fmt.Sprintf("Score: %d    Difficulty: %s    Move: arrows/WASD    Pause: p", m.score, m.difficulties[m.selectedDifficulty].Name)))
 		b.WriteString("\n\n")
 	}
 
@@ -72,6 +72,10 @@ func (m Model) View() string {
 	if m.state == StateConfirmQuit {
 		b.WriteString("\n\n")
 		b.WriteString(m.theme.GameOver.Render("Quit current game? (y = yes, n = no)"))
+	}
+	if m.state == StatePaused {
+		b.WriteString("\n\n")
+		b.WriteString(m.theme.GameOver.Render("PAUSED — press p to resume or q to quit"))
 	}
 	if m.state == StateGameOver {
 		b.WriteString("\n\n")

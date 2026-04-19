@@ -212,3 +212,41 @@ func TestQuitConfirmationCancelReturnsToRunning(t *testing.T) {
 		t.Fatalf("expected return to running state, got %v", updated.state)
 	}
 }
+
+func TestPauseResumeToggle(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	m.state = StateRunning
+
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	paused := next.(Model)
+	if paused.state != StatePaused {
+		t.Fatalf("expected paused state, got %v", paused.state)
+	}
+
+	next, _ = paused.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	resumed := next.(Model)
+	if resumed.state != StateRunning {
+		t.Fatalf("expected running state after resume, got %v", resumed.state)
+	}
+}
+
+func TestPauseQuitConfirmationCancelReturnsToPaused(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	m.state = StatePaused
+
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	confirm := next.(Model)
+	if confirm.state != StateConfirmQuit {
+		t.Fatalf("expected confirm quit state, got %v", confirm.state)
+	}
+
+	next, _ = confirm.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'n'}})
+	back := next.(Model)
+	if back.state != StatePaused {
+		t.Fatalf("expected paused state after cancel, got %v", back.state)
+	}
+}

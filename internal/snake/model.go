@@ -14,6 +14,7 @@ const (
 	StateMenu GameState = iota
 	StateCountdown
 	StateRunning
+	StatePaused
 	StateConfirmQuit
 	StateGameOver
 )
