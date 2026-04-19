@@ -3,11 +3,29 @@ package snake
 import (
 	"math/rand"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
+
+func TestRenderedBoardDimensions(t *testing.T) {
+	t.Parallel()
+
+	if got := renderedBoardInnerWidth(20); got != 40 {
+		t.Fatalf("expected rendered inner width 40, got %d", got)
+	}
+	if got := renderedBoardOuterWidth(20); got != 42 {
+		t.Fatalf("expected rendered outer width 42, got %d", got)
+	}
+	if got := renderedBoardInnerHeight(20); got != 20 {
+		t.Fatalf("expected rendered inner height 20, got %d", got)
+	}
+	if got := renderedBoardOuterHeight(20); got != 22 {
+		t.Fatalf("expected rendered outer height 22, got %d", got)
+	}
+}
 
 func TestIsOpposite(t *testing.T) {
 	t.Parallel()
@@ -293,5 +311,19 @@ func TestWindowResizeUpdatesTerminalSize(t *testing.T) {
 	updated := next.(Model)
 	if updated.termW != 120 || updated.termH != 40 {
 		t.Fatalf("expected terminal size 120x40, got %dx%d", updated.termW, updated.termH)
+	}
+}
+
+func TestViewTerminalTooSmallFallback(t *testing.T) {
+	t.Parallel()
+
+	m := NewModel(20, 20, 120*time.Millisecond, 1)
+	m.state = StateRunning
+	m.termW = 24
+	m.termH = 10
+
+	view := m.View()
+	if !strings.Contains(view, "Terminal too small") {
+		t.Fatalf("expected terminal-too-small message, got view:\n%s", view)
 	}
 }
